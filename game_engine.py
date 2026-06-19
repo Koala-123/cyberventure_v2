@@ -86,10 +86,18 @@ class BruteForceDefense:
         self.attempts_left -= 1
         if number == self.target_port:
             return "correct"
-        elif number < self.target_port:
-            return "low"
+        
+        diff = abs(number - self.target_port)
+        if diff < 3:
+            return "Very Hot"
+        elif diff < 5:
+            return "Hot"
+        elif diff < 7:
+            return "Warm"
+        elif diff < 10:
+            return "Cold"
         else:
-            return "high"
+            return "Very Cold"
 
     def is_game_over(self):
         return self.attempts_left <= 0

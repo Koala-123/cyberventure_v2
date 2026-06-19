@@ -28,16 +28,38 @@ class DatabaseManager:
                     hashed_password TEXT NOT NULL,
                     level INTEGER DEFAULT 1,
                     sub_level INTEGER DEFAULT 1,
-                    lives INTEGER DEFAULT 3
+                    lives INTEGER DEFAULT 5,
+                    donuts INTEGER DEFAULT 0
                 )
                 """
                 cursor.execute(create_table_query)
+                
+                # Check if donuts column exists, add if not (for migration)
+                cursor.execute("PRAGMA table_info(Accounts)")
+                columns = [col['name'] for col in cursor.fetchall()]
+                if 'donuts' not in columns:
+                    cursor.execute("ALTER TABLE Accounts ADD COLUMN donuts INTEGER DEFAULT 0")
+                    
                 conn.commit()
                 print("Database setup complete.")
             except sqlite3.Error as e:
                 print(f"Error creating table: {e}")
             finally:
                 conn.close()
+
+    def get_all_usernames(self):
+        """Retrieve all registered usernames."""
+        conn = self.get_connection()
+        if not conn:
+            return []
+        try:
+            cursor = conn.cursor()
+            cursor.execute("SELECT username FROM Accounts")
+            return [row['username'] for row in cursor.fetchall()]
+        except sqlite3.Error:
+            return []
+        finally:
+            conn.close()
 
     def create_account(self, username, password):
         """Create a new account with hashed password."""
@@ -94,7 +116,7 @@ class DatabaseManager:
 
         try:
             cursor = conn.cursor()
-            select_query = "SELECT level, sub_level, lives FROM Accounts WHERE username = ?"
+            select_query = "SELECT level, sub_level, lives, donuts FROM Accounts WHERE username = ?"
             cursor.execute(select_query, (username,))
             result = cursor.fetchone()
             return dict(result) if result else None
@@ -104,8 +126,8 @@ class DatabaseManager:
         finally:
             conn.close()
 
-    def update_player_progress(self, username, level, sub_level, lives):
-        """Update player level and lives."""
+    def update_player_progress(self, username, level, sub_level, lives, donuts):
+        """Update player level, lives, and donuts."""
         conn = self.get_connection()
         if not conn:
             return False
@@ -114,10 +136,10 @@ class DatabaseManager:
             cursor = conn.cursor()
             update_query = """
             UPDATE Accounts 
-            SET level = ?, sub_level = ?, lives = ? 
+            SET level = ?, sub_level = ?, lives = ?, donuts = ? 
             WHERE username = ?
             """
-            cursor.execute(update_query, (level, sub_level, lives, username))
+            cursor.execute(update_query, (level, sub_level, lives, donuts, username))
             conn.commit()
             return True
         except sqlite3.Error as e:
